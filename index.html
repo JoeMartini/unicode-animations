@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>unicode-animations — Interactive Playground</title>
+  <style>
+    :root {
+      --bg: #131316;
+      --surface: #1e1e23;
+      --surface-hover: #25252c;
+      --border: #2e2e36;
+      --text: #d8d8df;
+      --text-2: #a4a4b0;
+      --text-3: #6e6e80;
+      --accent: #a78bfa;
+      --accent-soft: rgba(167, 139, 250, 0.12);
+      --accent-border: rgba(167, 139, 250, 0.3);
+      --success: #34d399;
+      --mono: 'SF Mono', 'Cascadia Code', 'Fira Code', 'Menlo', monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #f7f7fa;
+      --surface: #ffffff;
+      --surface-hover: #f0f0f5;
+      --border: #e8e8ec;
+      --text: #2c2c3a;
+      --text-2: #6b6b7b;
+      --text-3: #9d9daa;
+      --accent: #7c3aed;
+      --accent-soft: rgba(124, 58, 237, 0.08);
+      --accent-border: rgba(124, 58, 237, 0.25);
+      --success: #059669;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .theme-toggle {
+      position: fixed; top: 1rem; right: 1.5rem; z-index: 100;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.4rem 0.75rem;
+      cursor: pointer; font-size: 0.75rem; font-weight: 500;
+      color: var(--text-2); display: flex; align-items: center; gap: 0.4rem;
+      transition: border-color 0.2s;
+    }
+    .theme-toggle:hover { border-color: var(--text-2); }
+
+    header {
+      text-align: center;
+      padding: 4rem 2rem 1rem;
+    }
+    header h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    header p {
+      margin-top: 0.4rem;
+      color: var(--text-3);
+      font-size: 0.95rem;
+    }
+
+    .install {
+      text-align: center;
+      margin: 1.5rem 0 2rem;
+    }
+    .install code {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 1.25rem;
+      color: var(--text-2);
+    }
+
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 1.5rem 6rem;
+    }
+
+    .section-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-3);
+      margin-bottom: 1rem;
+    }
+
+    /* ====== PLAYGROUND ====== */
+    .playground {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 3rem;
+    }
+
+    .preview-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+      padding: 3rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.3s;
+    }
+    .preview-spinner {
+      font-family: var(--mono);
+      line-height: 1;
+      transition: color 0.2s;
+    }
+    .preview-text {
+      margin-left: 0.5em;
+      font-family: var(--sans);
+      font-size: 0.35em;
+      opacity: 0.7;
+      vertical-align: middle;
+    }
+
+    .controls {
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem 1.5rem;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .control-group label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+    }
+    .control-group input[type="text"],
+    .control-group input[type="number"],
+    .control-group select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .control-group input:focus,
+    .control-group select:focus {
+      border-color: var(--accent);
+    }
+    .control-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .range-row span {
+      font-size: 0.8rem;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+      min-width: 3ch;
+    }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .color-row input[type="color"] {
+      width: 36px; height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: none;
+      cursor: pointer;
+      padding: 2px;
+    }
+    .color-row input[type="text"] {
+      flex: 1;
+    }
+
+    .code-area {
+      padding: 0 1.5rem 1.5rem;
+    }
+    .code-tabs {
+      display: flex;
+      gap: 0.25rem;
+      margin-bottom: 0.75rem;
+    }
+    .code-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-3);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .code-tab:hover { color: var(--text-2); }
+    .code-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .code-block-wrap {
+      position: relative;
+    }
+    .code-block-wrap pre {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.65;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+      color: var(--text-2);
+      white-space: pre;
+      min-height: 120px;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.6rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .copy-btn.copied {
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    /* ====== GRID ====== */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+
+    .spinner-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+    .spinner-row:hover {
+      background: var(--surface);
+    }
+    .spinner-row.active {
+      background: var(--accent-soft);
+      border-left: 2px solid var(--accent);
+    }
+
+    .spinner-frame {
+      font-family: var(--mono);
+      font-size: 1rem;
+      width: 5rem;
+      text-align: center;
+      flex-shrink: 0;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .spinner-name {
+      font-weight: 500;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    .spinner-meta {
+      font-size: 0.75rem;
+      color: var(--text-3);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .usage { margin-top: 3rem; }
+    .usage pre {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+      color: var(--text-2);
+    }
+    .usage pre .kw { color: #c084fc; }
+    .usage pre .str { color: #86efac; }
+    .usage pre .cm { color: var(--text-3); }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.75rem;
+      color: var(--text-3);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    .prose {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-2);
+      margin-bottom: 1rem;
+    }
+    .doc-section { margin-top: 3rem; }
+    .sub-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      margin: 1.5rem 0 0.75rem;
+    }
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin: 1rem 0;
+    }
+    .ref-table th {
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .ref-table td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-2);
+    }
+    .ref-table tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <button class="theme-toggle" id="toggle">
+    <span id="toggleIcon">☀</span>
+    <span id="toggleLabel">Light</span>
+  </button>
+
+  <header>
+    <h1>unicode-animations</h1>
+    <p>18 braille spinner animations — interactive playground</p>
+  </header>
+
+  <div class="install">
+    <code>npm install unicode-animations</code>
+  </div>
+
+  <main>
+    <!-- ====== INTERACTIVE PLAYGROUND ====== -->
+    <section>
+      <div class="section-label">Interactive Playground</div>
+      <div class="playground">
+        <div class="preview-area" id="previewArea">
+          <div class="preview-spinner" id="previewSpinner">
+            <span id="previewFrame">⠋</span>
+            <span class="preview-text" id="previewText">Loading...</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="control-group">
+            <label>Spinner</label>
+            <select id="spinnerSelect"></select>
+          </div>
+          <div class="control-group">
+            <label>Speed Multiplier</label>
+            <div class="range-row">
+              <input type="range" id="speedRange" min="0.1" max="3" step="0.1" value="1">
+              <span id="speedValue">1.0x</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label>Font Size (px)</label>
+            <div class="range-row">
+              <input type="range" id="sizeRange" min="12" max="96" step="2" value="48">
+              <span id="sizeValue">48px</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label>Text Content</label>
+            <input type="text" id="textInput" value="Loading..." placeholder="Loading...">
+          </div>
+          <div class="control-group">
+            <label>Spinner Color</label>
+            <div class="color-row">
+              <input type="color" id="colorPicker" value="#a78bfa">
+              <input type="text" id="colorText" value="#a78bfa" placeholder="#a78bfa">
+            </div>
+          </div>
+          <div class="control-group">
+            <label>Background</label>
+            <div class="color-row">
+              <input type="color" id="bgPicker" value="#131316">
+              <input type="text" id="bgText" value="#131316" placeholder="#131316">
+            </div>
+          </div>
+        </div>
+
+        <div class="code-area">
+          <div class="code-tabs">
+            <button class="code-tab active" data-lang="css">CSS</button>
+            <button class="code-tab" data-lang="js">JavaScript</button>
+            <button class="code-tab" data-lang="react">React</button>
+            <button class="code-tab" data-lang="vue">Vue</button>
+          </div>
+          <div class="code-block-wrap">
+            <button class="copy-btn" id="copyBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Copy
+            </button>
+            <pre id="codeBlock"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== ALL SPINNERS ====== -->
+    <section>
+      <div class="section-label">All braille spinners — click to preview</div>
+      <div class="grid" id="spinnerGrid"></div>
+    </section>
+
+    <!-- ====== USAGE & DOCS ====== -->
+    <section class="usage">
+      <div class="section-label" style="margin-bottom: 1rem;">Usage</div>
+      <pre><span class="kw">import</span> spinners <span class="kw">from</span> <span class="str">'unicode-animations'</span>
+
+<span class="kw">const</span> { frames, interval } = spinners.braille
+<span class="kw">let</span> i = 0
+
+<span class="kw">const</span> timer = setInterval(() => {
+  process.stdout.write(<span class="str">`\r${frames[i++ % frames.length]} Loading...`</span>)
+}, interval)
+
+<span class="kw">await</span> doWork()
+clearInterval(timer)
+process.stdout.write(<span class="str">'\r✔ Done.\n'</span>)</pre>
+    </section>
+
+    <section class="doc-section">
+      <div class="section-label">All spinners</div>
+      <div class="sub-label">Classic braille</div>
+      <table class="ref-table">
+        <thead><tr><th>Name</th><th>Preview</th><th>Interval</th></tr></thead>
+        <tbody>
+          <tr><td><code>braille</code></td><td><code>⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏</code></td><td>80ms</td></tr>
+          <tr><td><code>braillewave</code></td><td><code>⠁⠂⠄⡀</code> → <code>⠂⠄⡀⢀</code></td><td>100ms</td></tr>
+          <tr><td><code>dna</code></td><td><code>⠋⠉⠙⠚</code> → <code>⠉⠙⠚⠒</code></td><td>80ms</td></tr>
+        </tbody>
+      </table>
+      <div class="sub-label">Grid animations (braille)</div>
+      <table class="ref-table">
+        <thead><tr><th>Name</th><th>Frames</th><th>Interval</th></tr></thead>
+        <tbody>
+          <tr><td><code>scan</code></td><td>10</td><td>70ms</td></tr>
+          <tr><td><code>rain</code></td><td>12</td><td>100ms</td></tr>
+          <tr><td><code>scanline</code></td><td>6</td><td>120ms</td></tr>
+          <tr><td><code>pulse</code></td><td>5</td><td>180ms</td></tr>
+          <tr><td><code>snake</code></td><td>16</td><td>80ms</td></tr>
+          <tr><td><code>sparkle</code></td><td>6</td><td>150ms</td></tr>
+          <tr><td><code>cascade</code></td><td>12</td><td>60ms</td></tr>
+          <tr><td><code>columns</code></td><td>26</td><td>60ms</td></tr>
+          <tr><td><code>orbit</code></td><td>8</td><td>100ms</td></tr>
+          <tr><td><code>breathe</code></td><td>17</td><td>100ms</td></tr>
+          <tr><td><code>waverows</code></td><td>16</td><td>90ms</td></tr>
+          <tr><td><code>checkerboard</code></td><td>4</td><td>250ms</td></tr>
+          <tr><td><code>helix</code></td><td>16</td><td>80ms</td></tr>
+          <tr><td><code>fillsweep</code></td><td>11</td><td>100ms</td></tr>
+          <tr><td><code>diagswipe</code></td><td>16</td><td>60ms</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    made by <a href="https://x.com/gunnargray">Gunnar Gray</a>
+    &nbsp;·&nbsp; MIT License
+  </footer>
+
+<script src="./dist/braille.global.js"></script>
+<script>
+const spinners = UnicodeAnimations.spinners;
+const names = Object.keys(spinners);
+
+// ====== DOM refs ======
+const previewArea = document.getElementById('previewArea');
+const previewFrame = document.getElementById('previewFrame');
+const previewText = document.getElementById('previewText');
+const spinnerSelect = document.getElementById('spinnerSelect');
+const speedRange = document.getElementById('speedRange');
+const speedValue = document.getElementById('speedValue');
+const sizeRange = document.getElementById('sizeRange');
+const sizeValue = document.getElementById('sizeValue');
+const textInput = document.getElementById('textInput');
+const colorPicker = document.getElementById('colorPicker');
+const colorText = document.getElementById('colorText');
+const bgPicker = document.getElementById('bgPicker');
+const bgText = document.getElementById('bgText');
+const codeBlock = document.getElementById('codeBlock');
+const copyBtn = document.getElementById('copyBtn');
+const tabs = document.querySelectorAll('.code-tab');
+
+// ====== State ======
+let state = {
+  name: names[0],
+  speed: 1,
+  size: 48,
+  text: 'Loading...',
+  color: '#a78bfa',
+  bg: '#131316',
+  lang: 'css',
+  frameIdx: 0,
+  timer: null
+};
+
+// ====== Populate select ======
+names.forEach(name => {
+  const opt = document.createElement('option');
+  opt.value = name;
+  opt.textContent = name;
+  spinnerSelect.appendChild(opt);
+});
+
+// ====== Preview animation ======
+function startPreview() {
+  if (state.timer) clearInterval(state.timer);
+  const s = spinners[state.name];
+  const interval = Math.max(16, Math.round(s.interval / state.speed));
+  state.timer = setInterval(() => {
+    state.frameIdx = (state.frameIdx + 1) % s.frames.length;
+    previewFrame.textContent = s.frames[state.frameIdx];
+  }, interval);
+}
+
+function updatePreviewStyle() {
+  previewFrame.style.fontSize = state.size + 'px';
+  previewFrame.style.color = state.color;
+  previewText.textContent = state.text;
+  previewText.style.fontSize = (state.size * 0.35) + 'px';
+  previewArea.style.background = state.bg;
+}
+
+// ====== Code generation ======
+function generateCode() {
+  const s = spinners[state.name];
+  const framesStr = JSON.stringify(s.frames);
+  const intervalMs = Math.round(s.interval / state.speed);
+
+  switch (state.lang) {
+    case 'css':
+      return generateCSS(s, intervalMs);
+    case 'js':
+      return generateJS(s, intervalMs);
+    case 'react':
+      return generateReact(s, intervalMs);
+    case 'vue':
+      return generateVue(s, intervalMs);
+    default:
+      return '';
+  }
+}
+
+function generateCSS(s, intervalMs) {
+  const total = s.frames.length * intervalMs;
+  const steps = s.frames.map((f, i) => {
+    const pct = ((i / s.frames.length) * 100).toFixed(1);
+    return `  ${pct}% { content: '${f}'; }`;
+  }).join('\n');
+
+  return `/* CSS Animation */
+.spinner::after {
+  content: '${s.frames[0]}';
+  font-family: monospace;
+  font-size: ${state.size}px;
+  color: ${state.color};
+  animation: spin-${state.name} ${total}ms steps(1) infinite;
+}
+
+@keyframes spin-${state.name} {
+${steps}
+}`;
+}
+
+function generateJS(s, intervalMs) {
+  return `// Plain JavaScript
+const frames = ${JSON.stringify(s.frames, null, 2)};
+let i = 0;
+
+const el = document.getElementById('spinner');
+el.style.fontFamily = 'monospace';
+el.style.fontSize = '${state.size}px';
+el.style.color = '${state.color}';
+
+setInterval(() => {
+  el.textContent = frames[i++ % frames.length] + ' ${state.text}';
+}, ${intervalMs});
+
+// Or with unicode-animations package:
+// import spinners from 'unicode-animations';
+// const { frames, interval } = spinners['${state.name}'];`;
+}
+
+function generateReact(s, intervalMs) {
+  return `// React Component
+import { useState, useEffect } from 'react';
+
+const frames = ${JSON.stringify(s.frames)};
+
+export default function Spinner() {
+  const [frame, setFrame] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setFrame(f => (f + 1) % frames.length);
+    }, ${intervalMs});
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <span style={{
+      fontFamily: 'monospace',
+      fontSize: ${state.size},
+      color: '${state.color}'
+    }}>
+      {frames[frame]} ${state.text}
+    </span>
+  );
+}`;
+}
+
+function generateVue(s, intervalMs) {
+  return `<!-- Vue 3 Composition API -->
+<script setup>
+import { ref, onMounted, onUnmounted } from 'vue';
+
+const frames = ${JSON.stringify(s.frames)};
+const frame = ref(0);
+let timer;
+
+onMounted(() => {
+  timer = setInterval(() => {
+    frame.value = (frame.value + 1) % frames.length;
+  }, ${intervalMs});
+});
+
+onUnmounted(() => clearInterval(timer));
+<\/script>
+
+<template>
+  <span :style="{
+    fontFamily: 'monospace',
+    fontSize: '${state.size}px',
+    color: '${state.color}'
+  }">
+    {{ frames[frame] }} ${state.text}
+  </span>
+</template>`;
+}
+
+function updateCode() {
+  codeBlock.textContent = generateCode();
+}
+
+// ====== Event handlers ======
+function setSpinner(name) {
+  state.name = name;
+  spinnerSelect.value = name;
+  state.frameIdx = 0;
+  startPreview();
+  updateCode();
+
+  // Highlight grid row
+  document.querySelectorAll('.spinner-row').forEach(r => r.classList.toggle('active', r.dataset.name === name));
+}
+
+spinnerSelect.addEventListener('change', e => setSpinner(e.target.value));
+
+speedRange.addEventListener('input', e => {
+  state.speed = parseFloat(e.target.value);
+  speedValue.textContent = state.speed.toFixed(1) + 'x';
+  startPreview();
+  updateCode();
+});
+
+sizeRange.addEventListener('input', e => {
+  state.size = parseInt(e.target.value);
+  sizeValue.textContent = state.size + 'px';
+  updatePreviewStyle();
+  updateCode();
+});
+
+textInput.addEventListener('input', e => {
+  state.text = e.target.value;
+  updatePreviewStyle();
+  updateCode();
+});
+
+function onColorChange(val) {
+  state.color = val;
+  colorPicker.value = val;
+  colorText.value = val;
+  updatePreviewStyle();
+  updateCode();
+}
+colorPicker.addEventListener('input', e => onColorChange(e.target.value));
+colorText.addEventListener('change', e => onColorChange(e.target.value));
+
+function onBgChange(val) {
+  state.bg = val;
+  bgPicker.value = val;
+  bgText.value = val;
+  updatePreviewStyle();
+  updateCode();
+}
+bgPicker.addEventListener('input', e => onBgChange(e.target.value));
+bgText.addEventListener('change', e => onBgChange(e.target.value));
+
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.lang = tab.dataset.lang;
+    updateCode();
+  });
+});
+
+copyBtn.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(codeBlock.textContent);
+  copyBtn.classList.add('copied');
+  copyBtn.innerHTML = '✓ Copied';
+  setTimeout(() => {
+    copyBtn.classList.remove('copied');
+    copyBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copy`;
+  }, 1500);
+});
+
+// ====== Build grid (clickable) ======
+const grid = document.getElementById('spinnerGrid');
+const els = {};
+
+Object.entries(spinners).forEach(([name, s]) => {
+  const row = document.createElement('div');
+  row.className = 'spinner-row';
+  row.dataset.name = name;
+  row.addEventListener('click', () => setSpinner(name));
+
+  const frame = document.createElement('span');
+  frame.className = 'spinner-frame';
+  frame.textContent = s.frames[0];
+
+  const label = document.createElement('span');
+  label.className = 'spinner-name';
+  label.textContent = name;
+
+  const meta = document.createElement('span');
+  meta.className = 'spinner-meta';
+  meta.textContent = `${s.frames.length}f · ${s.interval}ms`;
+
+  row.append(frame, label, meta);
+  grid.appendChild(row);
+  els[name] = frame;
+});
+
+// Grid animation
+const byInterval = {};
+Object.entries(spinners).forEach(([name, s]) => {
+  if (!byInterval[s.interval]) byInterval[s.interval] = [];
+  byInterval[s.interval].push({ name, frames: s.frames, i: 0 });
+});
+Object.entries(byInterval).forEach(([interval, group]) => {
+  setInterval(() => {
+    group.forEach(s => {
+      s.i = (s.i + 1) % s.frames.length;
+      els[s.name].textContent = s.frames[s.i];
+    });
+  }, Number(interval));
+});
+
+// ====== Theme toggle ======
+const toggle = document.getElementById('toggle');
+const toggleIcon = document.getElementById('toggleIcon');
+const toggleLabel = document.getElementById('toggleLabel');
+toggle.addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+  toggleIcon.textContent = dark ? '☾' : '☀';
+  toggleLabel.textContent = dark ? 'Dark' : 'Light';
+});
+
+// ====== Init ======
+startPreview();
+updatePreviewStyle();
+updateCode();
+</script>
+</body>
+</html>
